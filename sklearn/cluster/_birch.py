@@ -174,12 +174,19 @@ class _CFNode:
         self.subclusters_.append(subcluster)
         self.init_centroids_[n_samples] = subcluster.centroid_
         self.init_sq_norm_[n_samples] = subcluster.sq_norm_
+        self._update_views()
 
-        # Keep centroids and squared norm as views. In this way
-        # if we change init_centroids and init_sq_norm_, it is
-        # sufficient,
-        self.centroids_ = self.init_centroids_[: n_samples + 1, :]
-        self.squared_norm_ = self.init_sq_norm_[: n_samples + 1]
+    def _update_views(self):
+        n_subclusters = len(self.subclusters_)
+        self.centroids_ = self.init_centroids_[:n_subclusters]
+        self.squared_norm_ = self.init_sq_norm_[:n_subclusters]
+
+    def __setstate__(self, state):
+        self.__dict__.update(state)
+        # Pickle restores the views as independent arrays, but partial_fit
+        # updates the underlying arrays in place.
+        if self.subclusters_:
+            self._update_views()
 
     def update_split_subclusters(self, subcluster, new_subcluster1, new_subcluster2):
         """Remove a subcluster from a node and update it with the
